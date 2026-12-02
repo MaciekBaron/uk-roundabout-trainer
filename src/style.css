@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; }
+#app canvas { display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.hidden { display: none !important; }
+.panel { position: absolute; background: rgba(12, 16, 22, 0.72); border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(4px); }
+.lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin-bottom: 4px; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 4px; background: #e9edf2; color: #111; font: 600 12px/1.6 ui-monospace, monospace; text-align: center; }
+
+#dest { top: 16px; left: 16px; min-width: 200px; }
+#dest .name { font-size: 26px; font-weight: 700; }
+#dest .sub { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+#coach { top: 16px; left: 50%; transform: translateX(-50%); max-width: 560px; font-size: 17px; line-height: 1.45; text-align: center; border: 1px solid rgba(255, 210, 0, 0.5); }
+#coach .warn { color: #ffd24a; font-weight: 600; }
+#toasts { position: absolute; top: 110px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 620px; }
+.toast { padding: 7px 14px; border-radius: 8px; font-size: 15px; transition: opacity 0.8s; background: rgba(12, 16, 22, 0.8); }
+.toast.bad { background: rgba(170, 28, 28, 0.9); font-weight: 600; }
+.toast.good { background: rgba(26, 120, 60, 0.85); }
+.toast.info { background: rgba(30, 70, 140, 0.88); }
+.toast.fade { opacity: 0; }
+
+#checklist { top: 16px; right: 16px; width: 330px; font-size: 13px; }
+#debrief { top: 16px; right: 16px; width: 380px; font-size: 13px; z-index: 2; border: 1px solid rgba(255, 255, 255, 0.25); }
+#debrief + #dash {}
+.item { display: flex; gap: 8px; padding: 2px 0; }
+.item > span { width: 14px; flex: none; text-align: center; }
+.item.pass > span { color: #4ade80; }
+.item.fail > span { color: #f87171; }
+.item.pending { opacity: 0.75; }
+.item.skip { opacity: 0.45; }
+.note { color: #fca5a5; font-size: 12px; }
+.score { font-size: 20px; font-weight: 700; margin: 2px 0 8px; }
+.score.good { color: #4ade80; }
+.score.bad { color: #f87171; }
+
+#dash { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 22px; }
+.speedo { background: rgba(12, 16, 22, 0.78); border-radius: 50%; width: 110px; height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid rgba(255, 255, 255, 0.25); }
+#speed { font-size: 40px; font-weight: 700; line-height: 1; }
+.unit { font-size: 12px; opacity: 0.7; }
+#target { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+.ind { font-size: 38px; color: rgba(60, 200, 90, 0.18); text-shadow: 0 0 2px #000; }
+.ind.on { color: #3fe06a; text-shadow: 0 0 12px #3fe06a; }
+
+#status { bottom: 18px; right: 16px; font-size: 13px; }
+#glance { position: absolute; bottom: 140px; left: 50%; transform: translateX(-50%); font-size: 13px; padding: 4px 10px; border-radius: 6px; background: rgba(255, 210, 0, 0.85); color: #111; font-weight: 600; }
+#keys { bottom: 18px; left: 16px; font-size: 12px; line-height: 1.9; }
+
+#overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 10, 18, 0.55); pointer-events: auto; z-index: 10; }
+#overlay.show { display: flex; }
+.card { background: #10161f; border-radius: 14px; padding: 28px 34px; max-width: 720px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); line-height: 1.5; font-size: 15px; }
+.card h1 { margin: 0 0 8px; font-size: 28px; }
+.card ul { padding-left: 20px; margin: 8px 0 14px; }
+.card li { margin: 4px 0; }
+.keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 13px; margin: 10px 0 18px; }
+.buttons { display: flex; gap: 12px; }
+.buttons button { flex: 1; padding: 14px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font: 600 17px system-ui, sans-serif; cursor: pointer; }
+.buttons button:nth-child(2) { background: #334155; }
+.buttons button:hover { filter: brightness(1.15); }
+.buttons button small { display: block; font-weight: 400; font-size: 12px; opacity: 0.8; margin-top: 2px; }
