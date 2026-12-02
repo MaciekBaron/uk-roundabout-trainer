@@ -82,7 +82,8 @@ export class Cockpit {
       housing.quaternion.copy(glass.quaternion);
       housing.translateZ(-0.04);
       g.add(glass, housing);
-      const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 1200);
+      // Fog is opaque by 300 m, so there's nothing to see further back
+      const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 320);
       cam.position.copy(camPos);
       cam.rotation.order = 'YXZ';
       cam.rotation.set(-0.03, camYaw, 0);
@@ -105,8 +106,17 @@ export class Cockpit {
     return this.mirrors.find((m) => m.side === side)!.anchor;
   }
 
-  renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+  /**
+   * Each mirror is a full scene render, so they share the work: the centre mirror (always in view)
+   * updates every frame, side mirrors alternate unless you're looking at one.
+   */
+  renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, frame: number, glancing: MirrorSide | null, low: boolean) {
+    const every = (n: number) => frame % n === 0;
     for (const m of this.mirrors) {
+      const due =
+        m.side === glancing ||
+        (m.side === 'centre' ? (low ? every(2) : true) : low ? frame % 4 === (m.side === 'left' ? 1 : 3) : frame % 2 === (m.side === 'left' ? 0 : 1));
+      if (!due) continue;
       renderer.setRenderTarget(m.rt);
       renderer.render(scene, m.cam);
     }

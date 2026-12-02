@@ -34,7 +34,7 @@ export class World {
 
     // Sky dome with a simple gradient
     const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(1000, 24, 12),
+      new THREE.SphereGeometry(600, 24, 12),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,

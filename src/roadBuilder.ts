@@ -14,6 +14,7 @@ import {
 } from './config';
 import type { Roundabout } from './roundabout';
 import { chevronTexture, giveWayTexture, makeDirectionSign, SIGN_CANVAS } from './signs';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEG, dir, rand } from './util';
 
 // Shared materials
@@ -32,6 +33,9 @@ const postMat = new THREE.MeshLambertMaterial({ color: 0x8c9096 });
 const signBackMat = new THREE.MeshLambertMaterial({ color: 0x70757a });
 const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5a4030 });
 const crownMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+const bushMat = new THREE.MeshLambertMaterial({ color: 0x3d6a26, flatShading: true });
+let giveWayMat: THREE.Material | null = null;
+let chevronMat: THREE.Material | null = null;
 
 const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.6, 6).translate(0, 1.3, 0);
 const crownGeo = new THREE.IcosahedronGeometry(2.4, 0).translate(0, 4.2, 0);
@@ -160,14 +164,14 @@ export function buildRoundabout(rb: Roundabout) {
     }
 
     // Give-way sign
-    const gw = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshLambertMaterial({ map: giveWayTexture(), transparent: true, alphaTest: 0.5 }));
+    const gw = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), (giveWayMat ??= new THREE.MeshLambertMaterial({ map: giveWayTexture(), alphaTest: 0.5 })));
     gw.position.copy(P(i, GW + 3, ROAD_HALF + 1.4)).setY(2.0);
     gw.rotation.y = (180 - b) * DEG;
     g.add(gw);
     addPost(g, P(i, GW + 3.05, ROAD_HALF + 1.4), 1.6);
 
     // Chevrons on the island facing this entry
-    const chev = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.88), new THREE.MeshLambertMaterial({ map: chevronTexture() }));
+    const chev = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.88), (chevronMat ??= new THREE.MeshLambertMaterial({ map: chevronTexture() })));
     chev.position.copy(R(b + 8, ISLAND_R - APRON_W - 0.6)).setY(1.1);
     chev.rotation.y = (180 - (b + 8)) * DEG;
     g.add(chev);
@@ -191,6 +195,7 @@ export function buildRoundabout(rb: Roundabout) {
 
   buildDirectionSign(rb);
   buildTrees(rb);
+  mergeStatic(rb);
 }
 
 function addPost(g: THREE.Group, at: THREE.Vector3, h: number) {
@@ -272,14 +277,41 @@ function buildTrees(rb: Roundabout) {
 
   // Bushes on the island
   for (let i = 0; i < 6; i++) {
-    const bush = new THREE.Mesh(crownGeo, crownMat.clone());
-    (bush.material as THREE.MeshLambertMaterial).color.setHSL(rand(0.24, 0.3), 0.45, 0.28);
+    const bush = new THREE.Mesh(crownGeo, bushMat);
     const sc = rand(0.35, 0.6);
     bush.scale.setScalar(sc);
     bush.position.copy(rb.centre).addScaledVector(dir(rand(0, 360)), rand(0, ISLAND_R - APRON_W - 5));
     bush.position.y = 0.3 - 4.2 * sc + 1.2 * sc;
     bush.castShadow = true;
     rb.group.add(bush);
-    rb.disposables.push(bush.material as THREE.Material);
+  }
+}
+
+/**
+ * Bakes the roundabout's plain meshes into one mesh per material (and shadow setup), so kerbs,
+ * hedges, posts and signs cost a handful of draw calls instead of dozens in every render pass.
+ */
+function mergeStatic(rb: Roundabout) {
+  const g = rb.group;
+  g.updateMatrixWorld(true);
+  const buckets = new Map<string, { mat: THREE.Material; cast: boolean; receive: boolean; geos: THREE.BufferGeometry[] }>();
+  for (const child of [...g.children]) {
+    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material)) continue;
+    const geo = child.geometry as THREE.BufferGeometry;
+    const attrs = Object.keys(geo.attributes).sort().join(',');
+    const key = [child.material.uuid, child.castShadow, child.receiveShadow, !!geo.index, attrs].join('|');
+    let b = buckets.get(key);
+    if (!b) buckets.set(key, (b = { mat: child.material, cast: child.castShadow, receive: child.receiveShadow, geos: [] }));
+    b.geos.push(geo.clone().applyMatrix4(child.matrixWorld));
+    g.remove(child);
+  }
+  for (const b of buckets.values()) {
+    const geo = mergeGeometries(b.geos)!;
+    b.geos.forEach((x) => x.dispose());
+    const m = new THREE.Mesh(geo, b.mat);
+    m.castShadow = b.cast;
+    m.receiveShadow = b.receive;
+    g.add(m);
+    rb.disposables.push(geo);
   }
 }

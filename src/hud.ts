@@ -12,6 +12,14 @@ const ICON: Record<Item['status'], string> = { pending: '○', pass: '✓', fail
 export class Hud {
   private debriefTimer = 0;
   private lastCoach = '';
+  private cache = new Map<string, string>();
+
+  /** Only touch the DOM when the content actually changes. */
+  private put(sel: string, html: string) {
+    if (this.cache.get(sel) === html) return;
+    this.cache.set(sel, html);
+    $(sel).innerHTML = html;
+  }
 
   constructor() {
     $('#hud').innerHTML = `
@@ -34,6 +42,7 @@ export class Hud {
         <div><kbd>Q</kbd> signal left · <kbd>E</kbd> signal right (press again to cancel)</div>
         <div><kbd>P</kbd> pause · <kbd>H</kbd> hide keys</div>
       </div>
+      <div id="stats" class="panel hidden"></div>
       <div id="overlay"></div>`;
   }
 
@@ -52,7 +61,12 @@ export class Hud {
   }
 
   setStatus(html: string) {
-    $('#status').innerHTML = html;
+    this.put('#status', html);
+  }
+
+  setStats(html: string) {
+    $('#stats').classList.toggle('hidden', !html);
+    if (html) this.put('#stats', html);
   }
 
   setGlance(side: string | null) {
@@ -73,8 +87,8 @@ export class Hud {
   }
 
   setSpeed(mph: number, target: number) {
-    $('#speed').textContent = String(Math.round(mph));
-    $('#target').textContent = `set ${Math.round(target)}`;
+    this.put('#speed', String(Math.round(mph)));
+    this.put('#target', `set ${Math.round(target)}`);
   }
 
   setIndicators(sig: Signal, on: boolean) {

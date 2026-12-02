@@ -20,7 +20,8 @@ npm run build    # typecheck + production build in dist/
 | ← / → | Change lane. In the left lane, ← means "take the next exit" (on the final approach: the 1st exit) |
 | A / S / D | Glance at the left / centre / right mirror (hold to keep looking) |
 | Q / E | Signal left / right (press again to cancel) |
-| P or Esc | Pause and see session stats |
+| P or Esc | Pause, see session stats, change graphics quality |
+| F | Show frame rate, render resolution and draw calls |
 | H | Hide the key legend |
 
 ## What's graded
@@ -43,6 +44,16 @@ It also checks:
 
 **Coach mode** shows the next step and a live checklist. **Test mode** only shows faults as they happen, plus a debrief after each roundabout.
 
+## Performance
+
+Rendering cost scales with pixels, so the resolution is capped per graphics mode (pause menu, saved per browser):
+
+- **Auto** (default) caps rendering at about 2880×1620. If frames are being missed, it lowers the resolution, then raises it again when there's headroom.
+- **High** renders at native resolution, up to 4K.
+- **Performance** caps at about 1600×900 and updates the mirrors less often.
+
+Vehicles and roundabout scenery are merged into a few meshes each, and the side mirrors take turns updating, so a busy scene is about 120–280 draw calls per frame across the main view, mirrors and shadows.
+
 ## Code map
 
 - `src/config.ts`: road geometry and grading thresholds
@@ -54,5 +65,6 @@ It also checks:
 - `src/carModel.ts`: car, articulated lorry and bus models
 - `src/grader.ts`: the procedure rules, fault messages and coach prompts
 - `src/main.ts`: game loop, input and roundabout sequencing
+- `src/quality.ts`: graphics modes and dynamic resolution
 
 In dev builds the game is exposed as `window.game`, and `game.timeScale` speeds up the simulation.

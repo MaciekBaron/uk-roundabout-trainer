@@ -13,6 +13,7 @@ import { dir, randInt } from './util';
 import type { Signal } from './vehicle';
 import type { MirrorSide } from './cockpit';
 import { World } from './world';
+import { Quality, QUALITY_LABEL } from './quality';
 
 const MIRROR_KEYS: Record<string, MirrorSide> = { KeyA: 'left', KeyS: 'centre', KeyD: 'right' };
 
@@ -36,10 +37,15 @@ class Game {
   private blinkT = 0;
   private blinkOn = false;
   private timer = new THREE.Timer();
+  readonly quality: Quality;
+  private frameNo = 0;
+  private showStats = false;
 
   constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    // Ask for the discrete GPU on dual-GPU machines
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.info.autoReset = false;
+    this.quality = new Quality(this.renderer, () => this.updateCamera());
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -162,6 +168,7 @@ class Game {
     for (const k of pressed) {
       if (k === 'KeyP' || k === 'Escape') return this.pause(!this.paused);
       if (k === 'KeyH') this.hud.toggleKeys();
+      if (k === 'KeyF') this.showStats = !this.showStats;
       if (this.paused) continue;
       switch (k) {
         case 'ArrowUp':
@@ -299,9 +306,15 @@ class Game {
         <div class="buttons">
           <button data-act="resume">Resume<small>or press P</small></button>
           <button data-act="mode">Switch to ${this.mode === 'coach' ? 'test' : 'coach'} mode<small>takes effect now</small></button>
+          <button data-act="gfx">Graphics<small>${QUALITY_LABEL[this.quality.mode]}</small></button>
         </div>
+        <p class="hint">Press <kbd>F</kbd> while driving to show frame rate and resolution.</p>
       </div>`);
     document.querySelector('#overlay [data-act="resume"]')!.addEventListener('click', () => this.pause(false));
+    document.querySelector('#overlay [data-act="gfx"]')!.addEventListener('click', () => {
+      this.quality.cycle();
+      this.showPause();
+    });
     document.querySelector('#overlay [data-act="mode"]')!.addEventListener('click', () => {
       this.mode = this.mode === 'coach' ? 'test' : 'coach';
       this.hud.setChecklist(this.grader.items, this.mode === 'coach');
@@ -310,16 +323,22 @@ class Game {
   }
 
   private resize() {
-    const w = innerWidth;
-    const h = innerHeight;
-    this.renderer.setSize(w, h);
-    this.player.camera.aspect = w / h;
+    this.quality.apply();
+  }
+
+  private updateCamera() {
+    if (!this.player) return;
+    this.player.camera.aspect = innerWidth / innerHeight;
     this.player.camera.updateProjectionMatrix();
   }
 
   private frame() {
     this.timer.update();
-    const dt = Math.min(0.05, this.timer.getDelta()) * this.timeScale;
+    const realDt = this.timer.getDelta();
+    this.quality.update(realDt);
+    const dt = Math.min(0.05, realDt) * this.timeScale;
+    this.frameNo++;
+    this.renderer.info.reset();
     this.handleInput(dt);
     const p = this.player;
     if (!this.paused) {
@@ -357,8 +376,15 @@ class Game {
     }
     this.world.follow(p.pos);
     this.renderer.shadowMap.needsUpdate = true;
-    p.cockpit.renderMirrors(this.renderer, this.world.scene);
+    p.cockpit.renderMirrors(this.renderer, this.world.scene, this.frameNo, p.glancing, this.quality.mode === 'performance');
     this.renderer.render(this.world.scene, p.camera);
+    if (this.showStats) {
+      const c = this.renderer.domElement;
+      const q = this.quality;
+      this.hud.setStats(
+        `${q.fps.toFixed(0)} fps · ${q.frameMs.toFixed(1)} ms<br>${c.width}×${c.height}${q.mode === 'auto' ? ` (${Math.round(q.scale * 100)}%)` : ''} · ${q.mode}<br>${this.renderer.info.render.calls} draw calls · ${this.traffic.cars.length} vehicles`,
+      );
+    } else this.hud.setStats('');
   }
 
   private statusText() {

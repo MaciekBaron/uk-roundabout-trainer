@@ -44,7 +44,7 @@ export class Player extends Vehicle {
 
   constructor(rb: Roundabout) {
     super(rb);
-    this.camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.1, 1500);
+    this.camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.1, 700);
     this.camera.layers.enable(COCKPIT_LAYER);
     this.camera.position.copy(EYE);
     this.forwardQ = lookQuat(new THREE.Vector3(EYE.x, 0.95, -12));
