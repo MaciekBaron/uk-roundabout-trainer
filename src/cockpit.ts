@@ -107,15 +107,16 @@ export class Cockpit {
   }
 
   /**
-   * Each mirror is a full scene render, so they share the work: the centre mirror (always in view)
-   * updates every frame, side mirrors alternate unless you're looking at one.
+   * Each mirror is a full scene render. Normally all update every frame; in low mode the side mirrors
+   * take turns (unless you're looking at one) and the centre mirror runs at half rate.
    */
   renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, frame: number, glancing: MirrorSide | null, low: boolean) {
     const every = (n: number) => frame % n === 0;
     for (const m of this.mirrors) {
       const due =
         m.side === glancing ||
-        (m.side === 'centre' ? (low ? every(2) : true) : low ? frame % 4 === (m.side === 'left' ? 1 : 3) : frame % 2 === (m.side === 'left' ? 0 : 1));
+        !low ||
+        (m.side === 'centre' ? every(2) : frame % 4 === (m.side === 'left' ? 1 : 3));
       if (!due) continue;
       renderer.setRenderTarget(m.rt);
       renderer.render(scene, m.cam);

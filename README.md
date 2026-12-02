@@ -48,11 +48,11 @@ It also checks:
 
 Rendering cost scales with pixels, so the resolution is capped per graphics mode (pause menu, saved per browser):
 
-- **Auto** (default) caps rendering at about 2880×1620. If frames are being missed, it lowers the resolution, then raises it again when there's headroom.
+- **Auto** (default) renders at native resolution, up to 4K. If frames are being missed, it lowers the resolution, then raises it again when there's headroom.
 - **High** renders at native resolution, up to 4K.
-- **Performance** caps at about 1600×900 and updates the mirrors less often.
+- **Performance** caps at about 1600×900 and updates the mirrors less often (side mirrors take turns unless you're glancing at one).
 
-Vehicles and roundabout scenery are merged into a few meshes each, and the side mirrors take turns updating, so a busy scene is about 120–280 draw calls per frame across the main view, mirrors and shadows.
+Vehicles and roundabout scenery are merged into a few meshes each, so a busy scene is about 120–280 draw calls per frame across the main view, mirrors and shadows.
 
 ## Code map
 

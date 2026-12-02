@@ -10,7 +10,8 @@ export const QUALITY_LABEL: Record<QualityMode, string> = {
 
 /** Max rendered pixels per mode. Cost scales with pixels, so 4K/5K screens are capped. */
 const PIXEL_BUDGET: Record<QualityMode, number> = {
-  auto: 2880 * 1620,
+  // Auto starts at native (up to 4K) and only drops when frames are actually missed
+  auto: 3840 * 2160,
   high: 3840 * 2160,
   performance: 1600 * 900,
 };
